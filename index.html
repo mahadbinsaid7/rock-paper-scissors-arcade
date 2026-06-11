@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcade Rock Paper Scissors</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        /* Modern Dark Arcade Theme */
+        :root {
+            --bg-gradient: linear-gradient(135deg, #111827, #312e81);
+            --card-bg: rgba(255, 255, 255, 0.06);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-main: #f9fafb;
+            --color-win: #10b981;
+            --color-lose: #ef4444;
+            --color-draw: #f59e0b;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .game-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            width: 90%;
+            max-width: 480px;
+            transition: transform 0.1s ease;
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 2.2rem;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Scoreboard Styling */
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.75rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .score-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .score-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #9ca3af;
+            letter-spacing: 1px;
+        }
+
+        .score-number {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        /* Battle Arena Display */
+        .arena {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 2rem;
+            min-height: 120px;
+        }
+
+        .arena-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100px;
+        }
+
+        .arena-emoji {
+            font-size: 3.5rem;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 0 8px rgba(255,255,255,0.1));
+        }
+
+        .arena-label {
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            color: #9ca3af;
+        }
+
+        .vs-badge {
+            font-weight: 800;
+            font-style: italic;
+            color: #4b5563;
+            background: rgba(255,255,255,0.05);
+            padding: 0.4rem 0.8rem;
+            border-radius: 50%;
+            font-size: 0.9rem;
+        }
+
+        /* Match Result Announcement */
+        #announcement {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            min-height: 2.2rem;
+            text-shadow: 0 0 12px rgba(255,255,255,0.2);
+        }
+
+        /* Weapons/Buttons Section */
+        .controls-title {
+            font-size: 0.9rem;
+            color: #9ca3af;
+            margin-bottom: 1rem;
+        }
+
+        .choices {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+        }
+
+        .btn {
+            font-size: 2.5rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            width: 90px;
+            height: 90px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #60a5fa;
+            box-shadow: 0 10px 20px rgba(96, 165, 250, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Animations */
+        @keyframes pop {
+            0% { transform: scale(0.8); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .animate-pop {
+            animation: pop 0.3s forwards;
+        }
+
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="main-card">
+        <h1>LeFtIe GaMeZoNe</h1>
+        
+        <div class="scoreboard">
+            <div class="score-box">
+                <span class="score-label">You</span>
+                <span class="score-number" id="player-score">0</span>
+            </div>
+            <div class="score-box">
+                <span class="score-label">Draws</span>
+                <span class="score-number" id="draw-score">0</span>
+            </div>
+            <div class="score-box">
+                <span class="score-label">CPU</span>
+                <span class="score-number" id="cpu-score">0</span>
+            </div>
+        </div>
+
+        <div class="arena">
+            <div class="arena-slot">
+                <div class="arena-emoji" id="player-visual">❔</div>
+                <div class="arena-label" id="player-text">Ready...</div>
+            </div>
+            <div class="vs-badge">VS</div>
+            <div class="arena-slot">
+                <div class="arena-emoji" id="cpu-visual">❔</div>
+                <div class="arena-label" id="cpu-text">Ready...</div>
+            </div>
+        </div>
+
+        <div id="announcement">Make your move!</div>
+
+        <div class="controls-title">Choose your weapon</div>
+        <div class="choices">
+            <button class="btn" onclick="playGame('rock')">🪨</button>
+            <button class="btn" onclick="playGame('paper')">📄</button>
+            <button class="btn" onclick="playGame('scissor')">✂️</button>
+        </div>
+    </div>
+
+    <script>
+        let pScore = 0;
+        let cScore = 0;
+        let dScore = 0;
+
+        const emojiMap = { "Rock": "🪨", "Paper": "📄", "Scissor": "✂️" };
+
+        // --- WEB AUDIO API SYNTHESIZER ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            initAudio();
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                // Quick arcade button click blip
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } 
+            else if (type === 'win') {
+                // High-pitched ascending victory arpeggio
+                [440, 554.37, 659.25, 880].forEach((freq, i) => {
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                    gain.gain.setValueAtTime(0.15, now + i * 0.08);
+                    gain.gain.linearRampToValueAtTime(0, now + i * 0.08 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.08);
+                    osc.stop(now + i * 0.08 + 0.15);
+                });
+            } 
+            else if (type === 'lose') {
+                // Sad, low-pitched descending sawtooth buzz
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(90, now + 0.4);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.4);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } 
+            else if (type === 'draw') {
+                // Neutral double coin-like blip
+                [350, 350].forEach((freq, i) => {
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.12);
+                    gain.gain.setValueAtTime(0.08, now + i * 0.12);
+                    gain.gain.linearRampToValueAtTime(0, now + i * 0.12 + 0.08);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.12);
+                    osc.stop(now + i * 0.12 + 0.08);
+                });
+            }
+        }
+
+        // --- CELEBRATION EFFECTS ---
+        function triggerWinCelebration() {
+            playSound('win');
+            confetti({ particleCount: 100, spread: 70, origin: { x: 0.1, y: 0.6 } });
+            confetti({ particleCount: 100, spread: 70, origin: { x: 0.9, y: 0.6 } });
+        }
+
+        function triggerDrawCelebration() {
+            playSound('draw');
+            confetti({
+                particleCount: 40, angle: 90, spread: 50, origin: { x: 0.5, y: 0.6 },
+                colors: ['#f59e0b', '#fbbf24', '#ffffff']
+            });
+        }
+
+        function triggerLoseEffect() {
+            playSound('lose');
+            const card = document.getElementById("main-card");
+            card.classList.remove("animate-shake");
+            void card.offsetWidth; 
+            card.classList.add("animate-shake");
+        }
+
+        // --- CORE GAME ENGINE ---
+        function playGame(youstr) {
+            playSound('click'); // Play click immediately when button is hit
+
+            const choices = [-1, 0, 1];
+            const computer = choices[Math.floor(Math.random() * choices.length)];
+            
+            const youdict = { "rock": 1, "paper": -1, "scissor": 0 };
+            const you = youdict[youstr];
+            const reversedic = { 1: "Rock", "-1": "Paper", 0: "Scissor" };
+
+            const playerChoiceName = reversedic[you];
+            const cpuChoiceName = reversedic[computer];
+
+            const pVisual = document.getElementById("player-visual");
+            const cVisual = document.getElementById("cpu-visual");
+            
+            pVisual.innerText = emojiMap[playerChoiceName];
+            cVisual.innerText = emojiMap[cpuChoiceName];
+            
+            document.getElementById("player-text").innerText = playerChoiceName;
+            document.getElementById("cpu-text").innerText = cpuChoiceName;
+
+            pVisual.classList.remove("animate-pop");
+            cVisual.classList.remove("animate-pop");
+            void pVisual.offsetWidth; 
+            pVisual.classList.add("animate-pop");
+            cVisual.classList.add("animate-pop");
+
+            const announce = document.getElementById("announcement");
+
+            if (computer === you) {
+                announce.innerText = "IT'S A DRAW! 🤝";
+                announce.style.color = "var(--color-draw)";
+                dScore++;
+                document.getElementById("draw-score").innerText = dScore;
+                triggerDrawCelebration();
+            } else {
+                let playerWins = false;
+
+                if (computer === 1 && you === -1) playerWins = true;
+                else if (computer === 1 && you === 0) playerWins = false;
+                else if (computer === 0 && you === 1) playerWins = true;
+                else if (computer === 0 && you === -1) playerWins = false;
+                else if (computer === -1 && you === 0) playerWins = true;
+                else if (computer === -1 && you === 1) playerWins = false;
+
+                if (playerWins) {
+                    announce.innerText = "YOU WIN! 🎉";
+                    announce.style.color = "var(--color-win)";
+                    pScore++;
+                    document.getElementById("player-score").innerText = pScore;
+                    triggerWinCelebration();
+                } else {
+                    announce.innerText = "YOU LOSE! 💀";
+                    announce.style.color = "var(--color-lose)";
+                    cScore++;
+                    document.getElementById("cpu-score").innerText = cScore;
+                    triggerLoseEffect();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
